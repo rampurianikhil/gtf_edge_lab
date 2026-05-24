@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTF Edge Lab</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">G</div>
+        <div>
+          <h1>GTF Edge Lab</h1>
+          <p id="dataStatus">Demo dataset loaded</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <label class="file-btn" title="Import OHLCV CSV">
+          <span>CSV</span>
+          <input id="csvInput" type="file" accept=".csv,text/csv">
+        </label>
+        <button id="loadDemoBtn" class="ghost-btn" type="button" title="Load demo data">Demo</button>
+        <button id="runBtn" class="primary-btn" type="button" title="Run backtest">Run</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="control-rail" aria-label="Strategy controls">
+        <section class="panel">
+          <div class="panel-title">
+            <span>Rules</span>
+            <span class="pill" id="ruleMode">Strict</span>
+          </div>
+
+          <label class="field">
+            <span>Min score</span>
+            <input id="minScore" type="range" min="45" max="85" step="1" value="62">
+            <output id="minScoreOut">62</output>
+          </label>
+
+          <label class="field">
+            <span>Zone lookback</span>
+            <input id="lookback" type="number" min="30" max="180" step="5" value="80">
+          </label>
+
+          <label class="field">
+            <span>Max hold bars</span>
+            <input id="maxHold" type="number" min="4" max="120" step="1" value="28">
+          </label>
+
+          <label class="switch-row">
+            <span>Require volume</span>
+            <input id="requireVolume" type="checkbox" checked>
+          </label>
+
+          <label class="switch-row">
+            <span>Trend filter</span>
+            <input id="trendFilter" type="checkbox" checked>
+          </label>
+
+          <label class="switch-row">
+            <span>Conservative fills</span>
+            <input id="conservativeFills" type="checkbox" checked>
+          </label>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>Risk</span>
+            <span class="pill amber" id="riskPill">1.0%</span>
+          </div>
+
+          <label class="field">
+            <span>Capital</span>
+            <input id="capitalInput" type="number" min="1000" step="1000" value="250000">
+          </label>
+
+          <label class="field">
+            <span>Risk %</span>
+            <input id="riskPct" type="range" min="0.25" max="3" step="0.25" value="1">
+            <output id="riskPctOut">1.00</output>
+          </label>
+
+          <label class="field">
+            <span>Entry</span>
+            <input id="entryInput" type="number" min="0" step="0.05" value="0">
+          </label>
+
+          <label class="field">
+            <span>Stop</span>
+            <input id="stopInput" type="number" min="0" step="0.05" value="0">
+          </label>
+
+          <div class="risk-box">
+            <div>
+              <span>Qty</span>
+              <strong id="qtyOut">0</strong>
+            </div>
+            <div>
+              <span>Cash risk</span>
+              <strong id="cashRiskOut">0</strong>
+            </div>
+            <div>
+              <span>Trade value</span>
+              <strong id="tradeValueOut">0</strong>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="main-stage">
+        <section class="metrics-grid" aria-label="Backtest metrics">
+          <div class="metric">
+            <span>Trades</span>
+            <strong id="tradeCount">0</strong>
+          </div>
+          <div class="metric">
+            <span>Win rate</span>
+            <strong id="winRate">0%</strong>
+          </div>
+          <div class="metric">
+            <span>Expectancy</span>
+            <strong id="expectancy">0.00R</strong>
+          </div>
+          <div class="metric">
+            <span>Net R</span>
+            <strong id="netR">0.00R</strong>
+          </div>
+          <div class="metric">
+            <span>Max DD</span>
+            <strong id="maxDd">0.00R</strong>
+          </div>
+          <div class="metric">
+            <span>Profit factor</span>
+            <strong id="profitFactor">0.00</strong>
+          </div>
+        </section>
+
+        <section class="chart-panel">
+          <div class="chart-head">
+            <div>
+              <h2 id="chartTitle">Demo symbol</h2>
+              <p id="chartSub">Latest candles and detected GTF levels</p>
+            </div>
+            <div class="chart-tabs">
+              <button class="tab active" data-window="120" type="button">120</button>
+              <button class="tab" data-window="220" type="button">220</button>
+              <button class="tab" data-window="all" type="button">All</button>
+            </div>
+          </div>
+          <canvas id="priceCanvas" width="1200" height="520"></canvas>
+        </section>
+
+        <section class="table-split">
+          <div class="table-panel">
+            <div class="panel-title">
+              <span>Latest Setups</span>
+              <button id="sendToRiskBtn" class="mini-btn" type="button">Risk</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Zone</th>
+                    <th>Score</th>
+                    <th>Entry</th>
+                    <th>Stop</th>
+                    <th>Target</th>
+                  </tr>
+                </thead>
+                <tbody id="setupRows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-panel">
+            <div class="panel-title">
+              <span>Backtest Trades</span>
+              <button id="exportBtn" class="mini-btn" type="button">Export</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Entry</th>
+                    <th>Exit</th>
+                    <th>Type</th>
+                    <th>Score</th>
+                    <th>Result</th>
+                    <th>R</th>
+                  </tr>
+                </thead>
+                <tbody id="tradeRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="journal-panel">
+          <div class="panel-title">
+            <span>Journal</span>
+            <button id="clearJournalBtn" class="mini-btn danger" type="button">Clear</button>
+          </div>
+          <form id="journalForm" class="journal-form">
+            <input id="journalSymbol" type="text" placeholder="Symbol" value="DEMO">
+            <input id="journalEntry" type="number" step="0.05" placeholder="Entry">
+            <input id="journalStop" type="number" step="0.05" placeholder="Stop">
+            <input id="journalExit" type="number" step="0.05" placeholder="Exit">
+            <select id="journalGrade">
+              <option value="A">A setup</option>
+              <option value="B">B setup</option>
+              <option value="C">C setup</option>
+              <option value="Mistake">Mistake</option>
+            </select>
+            <button class="primary-btn" type="submit">Add</button>
+          </form>
+          <div id="journalRows" class="journal-list"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
